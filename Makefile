@@ -1,5 +1,6 @@
 TARGET = appletv:clang:latest:13.0
 ARCHS = arm64
+PACKAGE_FORMAT = deb
 
 DEBUG = 0
 

@@ -45,9 +45,9 @@ jobs:
       - name: Build package
         run: |
           make clean
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 PACKAGE_FORMAT=deb
 
-      - name: Find built package
+      - name: Validate and collect package
         run: |
           echo "Generated packages:"
           find packages -type f -name '*.deb' -print || true
@@ -55,22 +55,33 @@ jobs:
           DEB="$(find packages \
             -type f \
             -name '*.deb' \
-            | head -n 1)"
+            -print \
+            -quit)"
 
           if [ -z "$DEB" ]; then
             echo "ERROR: No .deb was produced."
             exit 1
           fi
 
+          # Checking the extension alone can let a raw binary or corrupt file
+          # through. Verify both Debian metadata and the installed tweak files.
+          dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB" | tee package-contents.txt
+
+          test "$(dpkg-deb --field "$DEB" Architecture)" = "appletvos-arm64"
+          grep -q 'Library/MobileSubstrate/DynamicLibraries/TVOSRemoteCompatibility\.dylib$' package-contents.txt
+          grep -q 'Library/MobileSubstrate/DynamicLibraries/TVOSRemoteCompatibility\.plist$' package-contents.txt
+
           mkdir -p artifacts
           cp "$DEB" artifacts/tvOS-Remote-Compatibility.deb
 
           echo "Final artifact:"
+          file artifacts/tvOS-Remote-Compatibility.deb
           ls -lh artifacts/tvOS-Remote-Compatibility.deb
 
-      - name: Upload .deb
+      - name: Upload installable .deb
         uses: actions/upload-artifact@v7
         with:
-          name: tvOS-Remote-Compatibility
           path: artifacts/tvOS-Remote-Compatibility.deb
           if-no-files-found: error
+          archive: false
