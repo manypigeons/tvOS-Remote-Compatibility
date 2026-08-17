@@ -1,0 +1,9 @@
+Package: com.yourname.tvosremotecompatibility
+Name: tvOS-Remote-Compatibility
+Version: 0.1.0
+Architecture: appletvos-arm64
+Description: Adds compatibility features for older Apple TV remotes, including a Control Center shortcut.
+Maintainer: Your Name
+Author: Your Name
+Section: Tweaks
+Depends: firmware (>= 13.0)
