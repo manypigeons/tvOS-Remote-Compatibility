@@ -17,25 +17,23 @@ jobs:
     name: Build .deb
     runs-on: macos-latest
 
-    env:
-      THEOS: ${{ runner.temp }}/theos
-
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Set up environment
+        run: |
+          echo "THEOS=$RUNNER_TEMP/theos" >> "$GITHUB_ENV"
+          echo "Theos will be installed to: $RUNNER_TEMP/theos"
 
       - name: Show Xcode and tvOS SDK
         run: |
           xcodebuild -version
           xcrun --sdk appletvos --show-sdk-path
 
-
       - name: Install build dependencies
         run: |
           brew install ldid dpkg
-
 
       - name: Install Theos
         run: |
@@ -44,21 +42,19 @@ jobs:
             https://github.com/theos/theos.git \
             "$THEOS"
 
-
       - name: Build package
         run: |
           make clean
           make package FINALPACKAGE=1
 
-
-      - name: Collect .deb
+      - name: Find built package
         run: |
-          mkdir -p artifacts
+          echo "Generated packages:"
+          find packages -type f -name '*.deb' -print || true
 
-          DEB="$(find . \
+          DEB="$(find packages \
             -type f \
             -name '*.deb' \
-            -not -path './artifacts/*' \
             | head -n 1)"
 
           if [ -z "$DEB" ]; then
@@ -66,19 +62,15 @@ jobs:
             exit 1
           fi
 
-          echo "Built package:"
-          echo "$DEB"
+          mkdir -p artifacts
+          cp "$DEB" artifacts/tvOS-Remote-Compatibility.deb
 
-          cp \
-            "$DEB" \
-            artifacts/tvOS-Remote-Compatibility.deb
-
-          ls -lh artifacts/
-
+          echo "Final artifact:"
+          ls -lh artifacts/tvOS-Remote-Compatibility.deb
 
       - name: Upload .deb
         uses: actions/upload-artifact@v7
         with:
+          name: tvOS-Remote-Compatibility
           path: artifacts/tvOS-Remote-Compatibility.deb
-          archive: false
           if-no-files-found: error
