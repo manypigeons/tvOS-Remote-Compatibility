@@ -1,0 +1,84 @@
+name: Build tvOS-Remote-Compatibility
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build .deb
+    runs-on: macos-latest
+
+    env:
+      THEOS: ${{ runner.temp }}/theos
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+
+      - name: Show Xcode and tvOS SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-path
+
+
+      - name: Install build dependencies
+        run: |
+          brew install ldid dpkg
+
+
+      - name: Install Theos
+        run: |
+          git clone \
+            --recursive \
+            https://github.com/theos/theos.git \
+            "$THEOS"
+
+
+      - name: Build package
+        run: |
+          make clean
+          make package FINALPACKAGE=1
+
+
+      - name: Collect .deb
+        run: |
+          mkdir -p artifacts
+
+          DEB="$(find . \
+            -type f \
+            -name '*.deb' \
+            -not -path './artifacts/*' \
+            | head -n 1)"
+
+          if [ -z "$DEB" ]; then
+            echo "ERROR: No .deb was produced."
+            exit 1
+          fi
+
+          echo "Built package:"
+          echo "$DEB"
+
+          cp \
+            "$DEB" \
+            artifacts/tvOS-Remote-Compatibility.deb
+
+          ls -lh artifacts/
+
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v7
+        with:
+          path: artifacts/tvOS-Remote-Compatibility.deb
+          archive: false
+          if-no-files-found: error
